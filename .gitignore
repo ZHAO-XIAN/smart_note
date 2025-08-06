@@ -1,0 +1,70 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments  
+venv/
+env/
+.venv/
+.env/
+*venv/
+*env/
+
+# Environment variable files
+.env
+*.env
+
+# Node modules
+node_modules/
+
+# Package lock files
+package-lock.json
+yarn.lock
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Pytest cache
+.pytest_cache/
+
+# VSCode settings
+.vscode/
+
+# macOS system files
+.DS_Store
+
+# Log files
+*.log
+
+# Environment variable files
+.env
+
+# MyPy
+.mypy_cache/
+
+# Coverage reports
+htmlcov/
+.coverage
+coverage.xml
+*.cover
+
+# Pylint
+pylint-report.txt
+pylint-global.txt
+
+# Bandit
+output.json
+
+# Jupyter runtime
+~/.local/share/jupyter/runtime/
+
+# System editor swap/backup files
+*~
+*.swp
+*.bak

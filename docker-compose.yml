@@ -1,0 +1,92 @@
+services:
+  # MySQL 資料庫
+  database:
+    image: mysql:8.0
+    container_name: wordhelper_db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_DATABASE: text_interpreter_db
+      MYSQL_USER: user
+      MYSQL_PASSWORD: user123
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "user", "-puser123"]
+      timeout: 20s
+      retries: 10
+      interval: 10s
+    networks:
+      - app-network
+
+  # 後端 FastAPI
+  backend:
+    build: 
+      context: ./text_interpreter
+      dockerfile: Dockerfile
+    container_name: wordhelper_backend
+    environment:
+      - DATABASE_URL=mysql+pymysql://user:user123@database:3306/text_interpreter_db
+      - ASYNC_DATABASE_URL=mysql+aiomysql://user:user123@database:3306/text_interpreter_db
+      - SECRET_KEY=your-super-secret-key-for-production-change-this
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-your-gemini-api-key-here}
+      - GROQ_API_KEY=${GROQ_API_KEY:-your-groq-api-key-here}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-your-openai-api-key-here}
+      - CLAUDE_API_KEY=${CLAUDE_API_KEY:-your-claude-api-key-here}
+    ports:
+      - "8000:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - ./text_interpreter:/app
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # 前端 React
+  frontend:
+    build: 
+      context: ./smart_note
+      dockerfile: Dockerfile
+    container_name: wordhelper_frontend
+    environment:
+      - VITE_BACKEND_URL=http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # n8n 工作流自動化
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: wordhelper_n8n
+    ports:
+      - "5679:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=password123
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - NODE_ENV=production
+      - WEBHOOK_URL=http://localhost:5679/
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - app-network
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  n8n_data:
+
+networks:
+  app-network:
+    driver: bridge

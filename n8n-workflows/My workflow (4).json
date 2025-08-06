@@ -1,0 +1,375 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/push",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n    \"to\": \"Ub1ffb1538ff6e0efc6c7c0d7a977da42\",\n    \"messages\":[\n        {\n            \"type\":\"text\",\n            \"text\":\"📚 English Practice Reminder\\n\\n時間到了！該練習英文了 🎯\\n\\n點擊下方連結開始今天的學習：\\nhttp://localhost:5173/login\\n\\n每天持續練習，英文能力就會越來越好！💪\"\n        }\n    ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        200
+      ],
+      "id": "c7ec1295-4126-43de-bfb7-bbd09e229172",
+      "name": "send_reminder",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ywmuWwrtG7shZQl7",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9,14,20 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        208,
+        200
+      ],
+      "id": "daily-reminder",
+      "name": "daily_reminder"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "line-bot",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        208,
+        400
+      ],
+      "id": "6a7003ea-253d-447b-9c8a-4b00009fc7a9",
+      "name": "webhook_receiver",
+      "webhookId": "1b868d4c-c2e5-429d-b418-1e4612e7d7c2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1674b57-5f82-4321-b416-b61fcfe56c5f",
+              "leftValue": "={{ $json.events[0].message.text }}",
+              "rightValue": "/translate ",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            },
+            {
+              "id": "c2674b57-5f82-4321-b416-b61fcfe56c5f",
+              "leftValue": "={{ $json.events[0].message.text }}",
+              "rightValue": "翻譯 ",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combineOperation": "any"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        400
+      ],
+      "id": "check-translate",
+      "name": "check_translate"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "d1674b57-5f82-4321-b416-b61fcfe56c5f",
+              "leftValue": "={{ $json.events[0].message.text }}",
+              "rightValue": "/daily",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "d2674b57-5f82-4321-b416-b61fcfe56c5f",
+              "leftValue": "={{ $json.events[0].message.text }}",
+              "rightValue": "每日單字",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combineOperation": "any"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        600
+      ],
+      "id": "check-daily",
+      "name": "check_daily"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/api/translate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $('webhook_receiver').item.json.events[0].message.text.replace('/translate ', '').replace('翻譯 ', '') }}\",\n  \"messageType\": \"text\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        320
+      ],
+      "id": "call-translation-api",
+      "name": "call_translation_api"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/reply",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"replyToken\": \"{{ $('webhook_receiver').item.json.events[0].replyToken }}\",\n    \"messages\":[\n        {\n            \"type\":\"text\",\n            \"text\":\"📖 翻譯結果\\n\\n🔤 原文：{{ $('webhook_receiver').item.json.events[0].message.text.replace('/translate ', '').replace('翻譯 ', '') }}\\n\\n🔄 翻譯：{{ $json.translation }}\\n\\n📝 詞性：{{ $json.partOfSpeech || '無' }}\\n\\n💡 例句：{{ $json.example || '無' }}\"\n        }\n    ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        320
+      ],
+      "id": "send-translation",
+      "name": "send_translation",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ywmuWwrtG7shZQl7",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://localhost:8000/api/daily-words",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        520
+      ],
+      "id": "get-daily-words",
+      "name": "get_daily_words"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/reply",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"replyToken\": \"{{ $('webhook_receiver').item.json.events[0].replyToken }}\",\n    \"messages\":[\n        {\n            \"type\":\"text\",\n            \"text\":\"📚 每日推薦單字\\n\\n{{ $json.words }}\"\n        }\n    ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        520
+      ],
+      "id": "send-daily-words",
+      "name": "send_daily_words",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ywmuWwrtG7shZQl7",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/reply",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"replyToken\": \"{{ $('webhook_receiver').item.json.events[0].replyToken }}\",\n    \"messages\":[\n        {\n            \"type\":\"text\",\n            \"text\":\"歡迎使用英文練習 Bot！🎯\\n\\n🔧 功能介紹：\\n• 輸入 '/translate 單字' 或 '翻譯 單字' 進行翻譯\\n• 輸入 '/daily' 或 '每日單字' 獲取每日單字\\n\\n🌐 開始練習：\\nhttp://localhost:5173/login\\n\\n需要幫助請隨時告訴我 😊\"\n        }\n    ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        720
+      ],
+      "id": "send-welcome",
+      "name": "send_welcome",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ywmuWwrtG7shZQl7",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "daily_reminder": {
+      "main": [
+        [
+          {
+            "node": "send_reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "webhook_receiver": {
+      "main": [
+        [
+          {
+            "node": "check_translate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_translate": {
+      "main": [
+        [
+          {
+            "node": "call_translation_api",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "check_daily",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_daily": {
+      "main": [
+        [
+          {
+            "node": "get_daily_words",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "send_welcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "call_translation_api": {
+      "main": [
+        [
+          {
+            "node": "send_translation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_daily_words": {
+      "main": [
+        [
+          {
+            "node": "send_daily_words",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cfa9bd33-74d8-46cd-9104-962f84d6367d",
+  "meta": {
+    "instanceId": "66a0c496d9445cabe4d0862ea008a7cca40f643fef14d7e3a4905d00c937a16a"
+  },
+  "id": "V0bW5o6iO5i8ambR",
+  "tags": [
+    {
+      "name": "LINE Bot",
+      "id": "ixpdmiNm0d2ALLoY",
+      "createdAt": "2025-07-30T08:06:17.880Z",
+      "updatedAt": "2025-07-30T08:06:17.880Z"
+    },
+    {
+      "name": "English Learning",
+      "id": "xSP4C1zB0AL3sCfc",
+      "createdAt": "2025-07-30T08:32:48.815Z",
+      "updatedAt": "2025-07-30T08:32:48.815Z"
+    }
+  ]
+}

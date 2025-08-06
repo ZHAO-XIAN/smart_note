@@ -1,0 +1,464 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "1b868d4c-c2e5-429d-b418-1e4612e7d7c2",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        0
+      ],
+      "id": "a9c36538-412e-4c8b-b11b-cb0f6cf8788a",
+      "name": "Webhook",
+      "webhookId": "1b868d4c-c2e5-429d-b418-1e4612e7d7c2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 從 webhook 中取出使用者輸入的文字\nconst rawText = items[0].json.body?.events?.[0]?.message?.text || '';\n\n// 清洗並轉小寫\nconst words = rawText\n  .replace(/[^\\w\\s]/g, '') // 移除標點符號\n  .toLowerCase()\n  .split(/\\s+/) // 以空白切割\n  .filter(w => w.length > 0); // 避免空字串\n\n// 回傳新格式\nreturn [\n  {\n    json: {\n      words: words\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        0
+      ],
+      "id": "0faecf92-b9cb-48bb-8637-ca5fe514c3aa",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "1b868d4c-c2e5-429d-b418-1e4612e7d7c2",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        200
+      ],
+      "id": "a4ca1a10-e0c5-4709-8f94-282637c1ec90",
+      "name": "Webhook1",
+      "webhookId": "1b868d4c-c2e5-429d-b418-1e4612e7d7c2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/chat",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=words",
+              "value": "={{ $json.words }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        200
+      ],
+      "id": "e04ffede-d237-49f4-b865-3b57ad524bc8",
+      "name": "chat1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/chat",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=words",
+              "value": "={{ $json.words }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        180,
+        0
+      ],
+      "id": "09f1c6d0-bae7-449a-a161-b15b2046790d",
+      "name": "chat2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/ocr",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        380,
+        200
+      ],
+      "id": "a2e4c4c8-49fe-4bd4-9e30-8c41f9eef5e6",
+      "name": "ocr"
+    },
+    {
+      "parameters": {
+        "jsCode": "const event = $json.body.events[0];\nreturn [{\n  json: {\n    messageId: event.message.id,\n    userId: event.source.userId,\n    replyToken: event.replyToken\n  }\n}]\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        200
+      ],
+      "id": "4b0b27f9-7037-4037-b04b-c787e698eb3d",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "url": "=https://api-data.line.me/v2/bot/message/{{$json.messageId}}/content",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        180,
+        200
+      ],
+      "id": "249de073-4103-4f83-90de-931e78c9c145",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "x7zUEGoilMT9R7m9",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "1b868d4c-c2e5-429d-b418-1e4612e7d7c2",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        420
+      ],
+      "id": "0a919105-7331-4eee-bb78-fa4811056acc",
+      "name": "Webhook2",
+      "webhookId": "1b868d4c-c2e5-429d-b418-1e4612e7d7c2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const event = $json.body.events[0];\nconst msgType = event.message.type;\nconst replyToken = event.replyToken;\nconst userId = event.source.userId;\n\nif (msgType === 'text') {\n  const rawText = event.message.text || '';\n  const words = rawText\n    .replace(/[^\\w\\s]/g, '')  // 移除標點符號\n    .toLowerCase()\n    .split(/\\s+/)             // 以空白分詞\n    .filter(w => w.length > 0);\n\n  return [{\n    json: {\n      type: 'text',\n      words: words,     // 👈 清洗後的文字\n      replyToken,\n      userId,\n    }\n  }];\n} else if (msgType === 'image') {\n  return [{\n    json: {\n      type: 'image',\n      messageId: event.message.id,\n      replyToken,\n      userId,\n    }\n  }];\n} else {\n  // 其他類型略過\n  return [];\n}\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -20,
+        420
+      ],
+      "id": "c9388f3a-a63c-4364-8553-57f70d91f385",
+      "name": "Code2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cf1d54d4-98dd-4b4e-b162-bfd7edad5405",
+              "leftValue": "={{ $json.type }}",
+              "rightValue": "text",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        420
+      ],
+      "id": "e85a1f77-c98b-4e9b-afb5-ae62da6021c6",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/chat",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=words",
+              "value": "={{ $json.words }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        540
+      ],
+      "id": "20379b65-bc86-4548-a191-7aa622c7c3dc",
+      "name": "chat"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/ocr",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        540
+      ],
+      "id": "35153e8c-0b84-4bb8-ad14-7e3192d79a7b",
+      "name": "ocr1"
+    },
+    {
+      "parameters": {
+        "url": "=https://api-data.line.me/v2/bot/message/{{$json.messageId}}/content",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        360,
+        540
+      ],
+      "id": "352e89aa-0a30-4431-9413-21025c7f3230",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "x7zUEGoilMT9R7m9",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/chat",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=words",
+              "value": "={{ $json.words }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        360,
+        400
+      ],
+      "id": "d7fee2c7-4de9-4eae-8298-a377bdd8aaf4",
+      "name": "chat3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "chat2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "chat2": {
+      "main": [
+        []
+      ]
+    },
+    "ocr": {
+      "main": [
+        [
+          {
+            "node": "chat1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "ocr",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook2": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code2": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ocr1": {
+      "main": [
+        [
+          {
+            "node": "chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "ocr1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "chat3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "8da4536c-5725-44c7-92ed-961bfacb664b",
+  "meta": {
+    "instanceId": "c4db62d18125095567f97e05b03dc7a369ad8e4b0c2a1db6af036ce3460ef07a"
+  },
+  "id": "B5Q3qejOosl1rIU1",
+  "tags": []
+}

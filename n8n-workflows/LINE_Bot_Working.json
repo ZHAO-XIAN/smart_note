@@ -1,0 +1,164 @@
+{
+  "name": "LINE Bot Webhook - Working",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "line-bot",
+        "responseMode": "responseNode"
+      },
+      "id": "line-webhook",
+      "name": "LINE Bot Webhook", 
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 200],
+      "webhookId": "line-bot"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 處理LINE訊息並準備回覆\nconst body = $input.all()[0].json;\n\n// 檢查是否有事件\nif (!body.events || body.events.length === 0) {\n  return {\n    json: {\n      type: 'no_events',\n      skip: true\n    }\n  };\n}\n\nconst event = body.events[0];\n\n// 只處理訊息事件\nif (event.type === 'message') {\n  const replyToken = event.replyToken;\n  const userId = event.source.userId;\n  const messageText = event.message.text || '非文字訊息';\n  \n  return {\n    json: {\n      replyToken: replyToken,\n      userId: userId,\n      receivedMessage: messageText,\n      replyMessage: `✅ OK - 收到您的訊息：${messageText}`,\n      type: 'message_reply'\n    }\n  };\n}\n\n// 非訊息事件\nreturn {\n  json: {\n    type: 'other_event',\n    skip: true\n  }\n};"
+      },
+      "id": "process-message",
+      "name": "Process Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [400, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "message-condition",
+              "leftValue": "={{ $json.type }}",
+              "rightValue": "message_reply",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-reply-needed",
+      "name": "Need Reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [600, 200]
+    },
+    {
+      "parameters": {
+        "url": "https://api.line.me/v2/bot/message/reply",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer 請替換為您的CHANNEL_ACCESS_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "replyToken",
+              "value": "={{ $json.replyToken }}"
+            },
+            {
+              "name": "messages",
+              "value": "=[{\"type\": \"text\", \"text\": \"{{ $json.replyMessage }}\"}]"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "send-reply-to-user",
+      "name": "Send Reply to User",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [800, 150]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "OK"
+      },
+      "id": "line-response",
+      "name": "LINE Platform Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [800, 250]
+    }
+  ],
+  "connections": {
+    "LINE Bot Webhook": {
+      "main": [
+        [
+          {
+            "node": "Process Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Message": {
+      "main": [
+        [
+          {
+            "node": "Need Reply?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Need Reply?": {
+      "main": [
+        [
+          {
+            "node": "Send Reply to User",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LINE Platform Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reply to User": {
+      "main": [
+        [
+          {
+            "node": "LINE Platform Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2025-07-31T00:00:00.000Z"
+}
