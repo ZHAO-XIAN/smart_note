@@ -289,21 +289,7 @@ DATABASE_URL=your-production-database-url
   - 用戶認證系統
   - 單字管理功能
 
-## 🐛 已知問題
 
-- 某些複雜圖片的 OCR 識別精度有待提升
-- N8N 工作流的錯誤處理需要加強
-- 移動端界面需要進一步優化
-
-## 📞 支援與聯繫
-
-- **Issues**: [GitHub Issues](repository-issues-url)
-- **文檔**: [Wiki](repository-wiki-url)
-- **Email**: your-email@example.com
-
-## 📄 授權
-
-本專案採用 MIT 授權 - 詳見 [LICENSE](LICENSE) 檔案
 
 ---
 
